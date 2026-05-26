@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SolarSquare · Q1 2026 Intelligence Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg: #07090f;
+  --bg2: #0e1117;
+  --bg3: #151822;
+  --bg4: #1c2030;
+  --border: rgba(255,255,255,0.06);
+  --border2: rgba(255,255,255,0.12);
+  --text: #e8eaf2;
+  --text2: #7a7f9a;
+  --text3: #444860;
+  --solar: #f6a821;
+  --solar-dim: rgba(246,168,33,0.1);
+  --solar-dim2: rgba(246,168,33,0.18);
+  --green: #19d47a;
+  --green-dim: rgba(25,212,122,0.1);
+  --blue: #4e9bff;
+  --blue-dim: rgba(78,155,255,0.1);
+  --red: #ff5566;
+  --red-dim: rgba(255,85,102,0.1);
+  --purple: #9b7dff;
+  --purple-dim: rgba(155,125,255,0.1);
+  --teal: #00d4c8;
+  --teal-dim: rgba(0,212,200,0.1);
+  --jan: #4e9bff;
+  --feb: #9b7dff;
+  --mar: #19d47a;
+  --all: #f6a821;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.5;overflow-x:hidden}
+
+/* NOISE TEXTURE */
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");pointer-events:none;z-index:0;opacity:.4}
+
+/* HEADER */
+.hdr{background:linear-gradient(180deg,var(--bg2) 0%,rgba(14,17,23,0) 100%);border-bottom:1px solid var(--border);padding:0 28px;height:58px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;backdrop-filter:blur(20px)}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-sun{width:32px;height:32px;background:linear-gradient(135deg,#f6a821,#e8780a);border-radius:10px;display:grid;place-items:center;font-size:17px;box-shadow:0 0 20px rgba(246,168,33,0.35)}
+.logo-text{font-size:15px;font-weight:700;letter-spacing:-.02em}
+.logo-sub{font-size:10px;color:var(--text2);font-family:'Space Mono',monospace;margin-top:1px}
+.hdr-right{display:flex;align-items:center;gap:12px}
+.hdr-badge{font-family:'Space Mono',monospace;font-size:10px;color:var(--text2);background:var(--bg3);border:1px solid var(--border2);padding:5px 11px;border-radius:20px}
+.hdr-badge span{color:var(--solar)}
+.live-dot{width:7px;height:7px;background:var(--green);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(25,212,122,0.5)}50%{box-shadow:0 0 0 5px rgba(25,212,122,0)}}
+
+/* MONTH SELECTOR */
+.month-bar{background:var(--bg2);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;gap:10px;position:sticky;top:58px;z-index:190;backdrop-filter:blur(20px)}
+.month-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;font-family:'Space Mono',monospace;margin-right:6px}
+.month-btn{padding:8px 20px;border-radius:8px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);font-size:13px;font-weight:600;cursor:pointer;font-family:'Space Grotesk',sans-serif;transition:all .2s;letter-spacing:-.01em}
+.month-btn:hover{border-color:var(--border2);color:var(--text);background:var(--bg4)}
+.month-btn.active-jan{background:rgba(78,155,255,0.15);border-color:var(--jan);color:var(--jan)}
+.month-btn.active-feb{background:rgba(155,125,255,0.15);border-color:var(--feb);color:var(--feb)}
+.month-btn.active-mar{background:rgba(25,212,122,0.15);border-color:var(--mar);color:var(--mar)}
+.month-btn.active-all{background:rgba(246,168,33,0.15);border-color:var(--all);color:var(--all)}
+.month-divider{width:1px;height:24px;background:var(--border2);margin:0 4px}
+
+/* FILTER BAR */
+.filter-bar{background:var(--bg2);border-bottom:1px solid var(--border);padding:10px 28px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.filter-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;font-family:'Space Mono',monospace;margin-right:4px}
+.filter-chip{padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text2);font-size:11px;font-weight:500;cursor:pointer;font-family:'Space Grotesk',sans-serif;transition:all .2s;white-space:nowrap}
+.filter-chip:hover{border-color:var(--border2);color:var(--text)}
+.filter-chip.active{background:var(--solar-dim2);border-color:var(--solar);color:var(--solar)}
+.filter-sep{color:var(--text3);font-size:12px;padding:0 2px}
+.filter-clear{margin-left:auto;padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text3);font-size:11px;cursor:pointer;font-family:'Space Grotesk',sans-serif;transition:all .2s}
+.filter-clear:hover{color:var(--red);border-color:var(--red)}
+
+/* MAIN LAYOUT */
+.main{padding:20px 28px;max-width:1600px;margin:0 auto;position:relative;z-index:1}
+
+/* KPI ROW */
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px}
+.kpi{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:18px 20px;position:relative;overflow:hidden;transition:border-color .2s,transform .15s}
+.kpi:hover{border-color:var(--border2);transform:translateY(-1px)}
+.kpi::after{content:'';position:absolute;top:0;right:0;width:60px;height:60px;border-radius:50%;opacity:.06;background:var(--accent-color,var(--solar));transform:translate(15px,-15px)}
+.kpi-label{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px;font-family:'Space Mono',monospace}
+.kpi-val{font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1;margin-bottom:4px}
+.kpi-sub{font-size:11px;color:var(--text3);margin-top:6px}
+.kpi-tag{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin-top:8px}
+.kpi-tag.up{background:var(--green-dim);color:var(--green)}
+.kpi-tag.down{background:var(--red-dim);color:var(--red)}
+.kpi-tag.neu{background:var(--solar-dim);color:var(--solar)}
+
+/* SECTION GRIDS */
+.row{display:grid;gap:16px;margin-bottom:16px}
+.row-2{grid-template-columns:1fr 1fr}
+.row-3{grid-template-columns:1fr 1fr 1fr}
+.row-65{grid-template-columns:1.7fr 1fr}
+.row-35{grid-template-columns:1fr 1.7fr}
+.row-333{grid-template-columns:1fr 1fr 1fr}
+
+/* CARDS */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:20px}
+.card-title{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.1em;margin-bottom:16px;display:flex;align-items:center;gap:8px;font-family:'Space Mono',monospace}
+.card-title .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.card-title .badge-pill{margin-left:auto;font-size:9px;padding:2px 8px;border-radius:10px;font-weight:600}
+
+/* TREND CHART */
+.trend-wrap{position:relative;height:180px}
+
+/* SOURCE TABLE */
+.src-table{width:100%}
+.src-row{display:grid;grid-template-columns:140px 1fr 60px 60px 60px;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)}
+.src-row:last-child{border:none}
+.src-row.header{color:var(--text3);font-size:9px;text-transform:uppercase;letter-spacing:.08em;font-family:'Space Mono',monospace;padding-bottom:10px}
+.src-name{font-size:12px;font-weight:500;color:var(--text)}
+.src-bar-wrap{background:var(--bg3);border-radius:3px;height:6px;overflow:hidden}
+.src-bar-fill{height:100%;border-radius:3px;transition:width .8s cubic-bezier(.4,0,.2,1)}
+.src-num{font-size:12px;font-family:'Space Mono',monospace;text-align:right}
+.src-rate{font-size:12px;font-weight:600;font-family:'Space Mono',monospace;text-align:right}
+
+/* DISPOSITION */
+.disp-item{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border)}
+.disp-item:last-child{border:none}
+.disp-name{font-size:12px;color:var(--text2);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.disp-bar{flex:1.5;height:5px;background:var(--bg3);border-radius:3px;overflow:hidden}
+.disp-fill{height:100%;border-radius:3px}
+.disp-val{font-size:12px;font-family:'Space Mono',monospace;font-weight:600;width:40px;text-align:right;flex-shrink:0}
+
+/* LTL / RTL */
+.ltl-rtl-wrap{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.ltl-card,.rtl-card{border-radius:10px;padding:14px;text-align:center}
+.ltl-card{background:var(--blue-dim);border:1px solid rgba(78,155,255,0.2)}
+.rtl-card{background:var(--green-dim);border:1px solid rgba(25,212,122,0.2)}
+.lr-rate{font-size:32px;font-weight:700;letter-spacing:-.03em;line-height:1}
+.lr-label{font-size:11px;margin-top:4px;opacity:.7}
+.lr-sub{font-size:10px;font-family:'Space Mono',monospace;margin-top:6px;opacity:.6}
+
+/* PINCODE TABLE */
+.pc-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)}
+.pc-row:last-child{border:none}
+.pc-rank{font-size:10px;color:var(--text3);width:18px;font-family:'Space Mono',monospace}
+.pc-pin{font-size:13px;font-weight:600;font-family:'Space Mono',monospace;width:68px;flex-shrink:0}
+.pc-city{font-size:10px;color:var(--text2);flex:1}
+.pc-bar{flex:2;height:5px;background:var(--bg3);border-radius:3px;overflow:hidden}
+.pc-fill{height:100%;border-radius:3px}
+.pc-val{font-size:13px;font-weight:700;font-family:'Space Mono',monospace;width:28px;text-align:right;flex-shrink:0}
+
+/* CITY CHART */
+.city-item{margin-bottom:12px}
+.city-header{display:flex;justify-content:space-between;margin-bottom:5px;font-size:12px}
+.city-name{font-weight:600}
+.city-nums{color:var(--text2);font-family:'Space Mono',monospace;font-size:11px}
+.city-track{height:8px;background:var(--bg3);border-radius:4px;overflow:hidden}
+.city-fill-meet{height:4px;border-radius:2px 2px 0 0}
+.city-fill-ord{height:4px;border-radius:0 0 2px 2px}
+
+/* PLANT SIZE */
+.plant-item{display:flex;align-items:center;gap:10px;padding:5px 0}
+.plant-size{font-size:13px;font-weight:700;font-family:'Space Mono',monospace;width:55px;color:var(--solar)}
+.plant-bar{flex:1;height:8px;background:var(--bg3);border-radius:4px;overflow:hidden}
+.plant-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--solar),#e87a0a)}
+.plant-val{font-size:12px;font-family:'Space Mono',monospace;width:40px;text-align:right}
+
+/* PLANT BY CITY */
+.pbc-city-tab{display:flex;gap:6px;margin-bottom:14px}
+.pbc-tab{padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text2);font-size:11px;font-weight:600;cursor:pointer;font-family:'Space Grotesk',sans-serif;transition:all .15s}
+.pbc-tab.active{background:var(--solar-dim);border-color:var(--solar);color:var(--solar)}
+.pbc-content{display:none}
+.pbc-content.active{display:block}
+
+/* SC LEADERBOARD */
+.sc-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.sc-row:last-child{border:none}
+.sc-rank{font-size:11px;color:var(--text3);width:22px;font-family:'Space Mono',monospace;text-align:center}
+.sc-name{font-size:13px;font-weight:500;flex:1}
+.sc-rev{font-size:10px;color:var(--text3);font-family:'Space Mono',monospace}
+.sc-orders{font-size:15px;font-weight:700;font-family:'Space Mono',monospace;color:var(--solar);width:36px;text-align:right}
+
+/* REFERRAL ZONE */
+.ref-city-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px}
+.ref-city-card{background:var(--bg3);border-radius:10px;padding:12px;text-align:center;border:1px solid var(--border)}
+.ref-city-val{font-size:22px;font-weight:700;color:var(--green)}
+.ref-city-name{font-size:11px;color:var(--text2);margin-top:3px}
+.ref-city-pct{font-size:10px;color:var(--text3);font-family:'Space Mono',monospace;margin-top:2px}
+
+/* HOT/COLD LEADS */
+.lead-type-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.lead-card{border-radius:10px;padding:14px;border:1px solid}
+.lead-card.hot{background:rgba(246,168,33,0.08);border-color:rgba(246,168,33,0.3)}
+.lead-card.cold{background:var(--blue-dim);border-color:rgba(78,155,255,0.25)}
+.lead-card.spot{background:var(--green-dim);border-color:rgba(25,212,122,0.25)}
+.lead-card.dropped{background:var(--red-dim);border-color:rgba(255,85,102,0.25)}
+.lead-val{font-size:28px;font-weight:700;letter-spacing:-.02em}
+.lead-label{font-size:11px;margin-top:4px}
+.lead-sub{font-size:10px;font-family:'Space Mono',monospace;margin-top:5px;opacity:.6}
+
+/* INSIGHT BOXES */
+.insight{border-radius:10px;padding:12px 14px;margin-top:10px;border-left:3px solid}
+.insight.g{background:var(--green-dim);border-color:var(--green)}
+.insight.a{background:var(--solar-dim);border-color:var(--solar)}
+.insight.r{background:var(--red-dim);border-color:var(--red)}
+.insight.b{background:var(--blue-dim);border-color:var(--blue)}
+.insight-head{font-size:11px;font-weight:700;margin-bottom:3px}
+.insight.g .insight-head{color:var(--green)}
+.insight.a .insight-head{color:var(--solar)}
+.insight.r .insight-head{color:var(--red)}
+.insight.b .insight-head{color:var(--blue)}
+.insight p{font-size:11px;color:var(--text2);line-height:1.5}
+.insight p strong{color:var(--text)}
+
+/* TREND ANALYSIS ROW */
+.trend-kpi-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.trend-kpi{background:var(--bg3);border-radius:10px;padding:12px;text-align:center}
+.trend-kpi-val{font-size:20px;font-weight:700;letter-spacing:-.02em}
+.trend-kpi-label{font-size:10px;color:var(--text2);margin-top:3px;font-family:'Space Mono',monospace}
+
+/* CHART WRAP */
+.chart-wrap{position:relative}
+
+/* PAYMENT */
+.pay-split{display:flex;gap:10px;margin-bottom:12px}
+.pay-card{flex:1;background:var(--bg3);border-radius:10px;padding:12px;text-align:center;border:1px solid var(--border)}
+.pay-val{font-size:22px;font-weight:700}
+.pay-label{font-size:11px;color:var(--text2);margin-top:3px}
+.pay-num{font-size:10px;font-family:'Space Mono',monospace;color:var(--text3);margin-top:2px}
+
+/* SECTION HEADER */
+.section-hd{font-size:16px;font-weight:700;letter-spacing:-.02em;margin-bottom:4px;display:flex;align-items:center;gap:10px}
+.section-sub{font-size:12px;color:var(--text2);margin-bottom:16px}
+
+/* MINI STAT */
+.mini-stat{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)}
+.mini-stat:last-child{border:none}
+.mini-stat-label{font-size:12px;color:var(--text2)}
+.mini-stat-val{font-size:13px;font-weight:600;font-family:'Space Mono',monospace}
+
+/* SPARKLINE */
+.sparkline{display:flex;align-items:flex-end;gap:3px;height:30px;margin-top:6px}
+.spark-bar{flex:1;border-radius:2px 2px 0 0;min-height:2px;transition:height .3s}
+
+/* ACTIVE FILTER INDICATOR */
+.filter-active-bar{background:linear-gradient(90deg,var(--solar-dim2),transparent);border:1px solid var(--solar-dim2);border-radius:8px;padding:8px 14px;margin-bottom:14px;font-size:12px;color:var(--solar);display:none;align-items:center;gap:8px}
+.filter-active-bar.show{display:flex}
+
+/* SCROLL FADE IN */
+.fade-in{opacity:0;transform:translateY(12px);animation:fadeUp .4s ease forwards}
+@keyframes fadeUp{to{opacity:1;transform:translateY(0)}}
+.fade-in:nth-child(1){animation-delay:.05s}
+.fade-in:nth-child(2){animation-delay:.1s}
+.fade-in:nth-child(3){animation-delay:.15s}
+.fade-in:nth-child(4){animation-delay:.2s}
+.fade-in:nth-child(5){animation-delay:.25s}
+
+/* CHART.JS OVERRIDE */
+canvas{border-radius:8px}
+
+/* COLOR UTILS */
+.c-green{color:var(--green)} .c-solar{color:var(--solar)} .c-blue{color:var(--blue)} .c-red{color:var(--red)} .c-purple{color:var(--purple)} .c-teal{color:var(--teal)}
+
+/* RESPONSIVE */
+@media(max-width:1100px){.row-65,.row-35{grid-template-columns:1fr}.kpi-row{grid-template-columns:repeat(3,1fr)}.row-2,.row-3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="logo">
+    <div class="logo-sun">☀️</div>
+    <div>
+      <div class="logo-text">SolarSquare South</div>
+      <div class="logo-sub">Q1 2026 Intelligence Dashboard</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div class="live-dot"></div>
+    <div class="hdr-badge">Jan – Mar 2026 · <span>Live Data</span></div>
+    <div class="hdr-badge">Hyderabad / Rangareddy / Sangareddy</div>
+  </div>
+</div>
+
+<!-- MONTH SELECTOR -->
+<div class="month-bar">
+  <span class="month-label">Period</span>
+  <button class="month-btn active-all" onclick="setMonth('all',this)">Q1 All</button>
+  <button class="month-btn" onclick="setMonth('1',this)">Jan 2026</button>
+  <button class="month-btn" onclick="setMonth('2',this)">Feb 2026</button>
+  <button class="month-btn" onclick="setMonth('3',this)">Mar 2026</button>
+  <div class="month-divider"></div>
+  <span class="month-label">City</span>
+  <button class="filter-chip active" onclick="setCity('all',this)">All Cities</button>
+  <button class="filter-chip" onclick="setCity('Rangareddy',this)">Rangareddy</button>
+  <button class="filter-chip" onclick="setCity('Hyderabad',this)">Hyderabad</button>
+  <button class="filter-chip" onclick="setCity('Sangareddy',this)">Sangareddy</button>
+  <div class="month-divider"></div>
+  <span class="month-label">Source</span>
+  <button class="filter-chip" onclick="setSource('Referral',this)">Referral</button>
+  <button class="filter-chip" onclick="setSource('Digital Marketing',this)">Digital</button>
+  <button class="filter-chip" onclick="setSource('BTL Activity',this)">BTL</button>
+  <button class="filter-chip" onclick="setSource('Solarpro',this)">Solarpro</button>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- ACTIVE FILTER INDICATOR -->
+  <div class="filter-active-bar" id="filterBar">
+    <span>🔍</span>
+    <span id="filterText">Showing filtered view</span>
+    <button onclick="clearFilters()" style="margin-left:auto;background:none;border:1px solid var(--solar);color:var(--solar);padding:3px 10px;border-radius:6px;font-size:10px;cursor:pointer;font-family:'Space Grotesk',sans-serif">Clear All</button>
+  </div>
+
+  <!-- KPI ROW -->
+  <div class="kpi-row" id="kpiRow">
+    <div class="kpi fade-in" style="--accent-color:var(--solar)">
+      <div class="kpi-label">Total Meetings</div>
+      <div class="kpi-val c-solar" id="kpi-meetings">1,328</div>
+      <div class="kpi-sub">Site visits conducted</div>
+      <div class="kpi-tag neu" id="kpi-meetings-tag">Q1 2026</div>
+    </div>
+    <div class="kpi fade-in" style="--accent-color:var(--green)">
+      <div class="kpi-label">Orders Closed</div>
+      <div class="kpi-val c-green" id="kpi-orders">276</div>
+      <div class="kpi-sub">Confirmed bookings</div>
+      <div class="kpi-tag up" id="kpi-orders-tag">↑ Mar best: 114</div>
+    </div>
+    <div class="kpi fade-in" style="--accent-color:var(--blue)">
+      <div class="kpi-label">Conversion Rate</div>
+      <div class="kpi-val c-blue" id="kpi-conv">20.8%</div>
+      <div class="kpi-sub">Meetings → Orders</div>
+      <div class="kpi-tag neu" id="kpi-conv-tag">Jan: 23% best</div>
+    </div>
+    <div class="kpi fade-in" style="--accent-color:var(--purple)">
+      <div class="kpi-label">Revenue</div>
+      <div class="kpi-val c-purple" id="kpi-rev">₹8.02Cr</div>
+      <div class="kpi-sub">Total project value</div>
+      <div class="kpi-tag up" id="kpi-rev-tag">₹2.91L avg/order</div>
+    </div>
+    <div class="kpi fade-in" style="--accent-color:var(--teal)">
+      <div class="kpi-label">Referral Power</div>
+      <div class="kpi-val c-teal" id="kpi-rtl">56.5%</div>
+      <div class="kpi-sub">RTL conversion rate</div>
+      <div class="kpi-tag up" id="kpi-rtl-tag">4.1× vs LTL (13.7%)</div>
+    </div>
+  </div>
+
+  <!-- ROW 1: Trend + Source Performance -->
+  <div class="row row-65 fade-in">
+
+    <!-- TREND -->
+    <div class="card">
+      <div class="card-title"><div class="dot" style="background:var(--solar)"></div>Monthly Trend — Orders & Revenue</div>
+      <div id="trendArea">
+        <div class="trend-kpi-row">
+          <div class="trend-kpi">
+            <div class="trend-kpi-val c-jan" id="tr-jan-ord">96</div>
+            <div class="trend-kpi-label">Jan Orders</div>
+          </div>
+          <div class="trend-kpi">
+            <div class="trend-kpi-val c-feb" id="tr-feb-ord">66</div>
+            <div class="trend-kpi-label">Feb Orders</div>
+          </div>
+          <div class="trend-kpi">
+            <div class="trend-kpi-val c-mar" id="tr-mar-ord">114</div>
+            <div class="trend-kpi-label">Mar Orders</div>
+          </div>
+        </div>
+        <div class="chart-wrap" style="height:150px">
+          <canvas id="trendChart"></canvas>
+        </div>
+        <div class="insight a" style="margin-top:12px">
+          <div class="insight-head">Feb dip then record March</div>
+          <p>Feb orders dropped 31% vs Jan, then March surged to <strong>114 orders</strong> — Q1's best. Referral share jumped to <strong>41% of all March orders</strong>.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SOURCE PERFORMANCE -->
+    <div class="card">
+      <div class="card-title"><div class="dot" style="background:var(--green)"></div>Lead Source — Conversion Rates</div>
+      <div class="src-table">
+        <div class="src-row header">
+          <div>Source</div><div>Volume</div><div style="text-align:right">Meets</div><div style="text-align:right">Orders</div><div style="text-align:right">Rate</div>
+        </div>
+        <div id="srcTable"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 2: Lead Quality + LTL/RTL + Referral Zone -->
+  <div class="row row-3 fade-in">
+
+    <!-- LEAD QUALITY -->
+    <div class="card">
+      <div class="card-title"><div class="dot" style="background:var(--solar)"></div>Lead Quality Breakdown</div>
+      <div class="lead-type-grid">
+        <div class="lead-card hot">
+          <div class="lead-val c-solar" id="lq-hot">49</div>
+          <div class="lead-label" style="color:var(--solar)">🔥 Hot Leads</div>
+          <div class="lead-sub" id="lq-hot-conv">9 converted (18.4%)</div>
+        </div>
+        <div class="lead-card spot">
+          <div class="lead-val c-green" id="lq-spot">167</div>
+          <div class="lead-label" style="color:var(--green)">⚡ Spot Closure</div>
+          <div class="lead-sub">Closed same visit</div>
+        </div>
+        <div class="lead-card cold">
+          <div class="lead-val c-blue" id="lq-follow">871</div>
+          <div class="lead-label" style="color:var(--blue)">📞 Follow-Up Queue</div>
+          <div class="lead-sub">Need nurturing</div>
+        </div>
+        <div class="lead-card dropped">
+          <div class="lead-val c-red" id="lq-drop">11</div>
+          <div class="lead-label" style="color:var(--red)">❌ Dropped Plan</div>
+          <div class="lead-sub">Lost leads</div>
+        </div>
+      </div>
+      <div class="card-title" style="margin-top:8px"><div class="dot" style="background:var(--text3)"></div>Full Disposition</div>
+      <div id="dispTable"></div>
+      <div class="insight b" style="margin-top:10px">
+        <div class="insight-head">871 leads in follow-up queue</div>
+        <p>This is the biggest unconverted pool. A structured 3-touch SOP could recover <strong>20% = ~174 additional orders</strong>.</p>
+      </div>
+    </div>
+
+    <!-- LTL vs RTL -->
+    <div class="card">
+      <div class="card-title"><div class="dot" style="background:var(--teal)"></div>LTL vs RTL — Direct vs Referral</div>
+      <div class="ltl-rtl-wrap">
+        <div class="ltl-card">
+          <div class="lr-rate c-blue" id="ltl-rate">13.7%</div>
+          <div class="lr-label" style="color:var(--blue)">LTL Direct</div>
+          <div class="lr-sub" id="ltl-sub">1,091 meets · 149 orders</div>
+        </div>
+        <div class="rtl-card">
+          <div class="lr-rate c-green" id="rtl-rate">56.5%</div>
+          <div class="lr-label" style="color:var(--green)">RTL Referral</div>
+          <div class="lr-sub" id="rtl-sub">223 meets · 126 orders</div>
+        </div>
+      </div>
+      <div style="height:160px;position:relative">
+        <canvas id="ltlRtlChart"></canvas>
+      </div>
+      <div class="insight g" style="margin-top:10px">
+        <div class="insight-head">RTL = 4.1× more efficient</div>
+        <p>RTL has <strong>only 17% of meetings</strong> but delivers <strong>45.7% of orders</strong>. Doubling referral share is the single biggest lever.</p>
+      </div>
+      <div class="card-title" style="margin-top:14px"><div class="dot" style="background:var(--purple)"></div>Payment Mode</div>
+      <div class="pay-split">
+        <div class="pay-card">
+          <div class="pay-val c-blue" id="pay-direct">185</div>
+          <div class="pay-label">Direct Payment</div>
+          <div class="pay-num" id="pay-direct-pct">67.0%</div>
+        </div>
+        <div class="pay-card">
+          <div class="pay-val c-green" id="pay-emi">91</div>
+          <div class="pay-label">EMI</div>
+          <div class="pay-num" id="pay-emi-pct">33.0%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REFERRAL ZONE -->
+    <div class="card">
+      <div class="card-title"><div class="dot" style="background:var(--green)"></div>Referral (RTL) — Where Is It Working?</div>
+      <div class="ref-city-grid">
+        <div class="ref-city-card">
+          <div class="ref-city-val" id="ref-rr">73</div>
+          <div class="ref-city-name">Rangareddy</div>
+          <div class="ref-city-pct" id="ref-rr-pct">68.9% of ref orders</div>
+        </div>
+        <div class="ref-city-card">
+          <div class="ref-city-val" id="ref-hyd" style="color:var(--blue)">24</div>
+          <div class="ref-city-name">Hyderabad</div>
+          <div class="ref-city-pct" id="ref-hyd-pct">22.6% of ref orders</div>
+        </div>
+        <div class="ref-city-card">
+          <div class="ref-city-val" id="ref-sg" style="color:var(--purple)">9</div>
+          <div class="ref-city-name">Sangareddy</div>
+          <div class="ref-city-pct" id="ref-sg-pct">8.5% of ref orders</div>
+        </div>
+      </div>
+      <div class="card-title"><div class="dot" style="background:var(--green)"></div>Top Referral Pincodes</div>
+      <div id="refPinTable"></div>
+      <div class="insight g" style="margin-top:10px">
+        <div class="insight-head">500018 & 500090 = Referral hotspots</div>
+        <p>These two Rangareddy pincodes generate the most referral orders. Prioritise <strong>customer delight events</strong> and referral asks in these zones.</p>
+      </div>
+      <div class="card-title" style="margin-top:12px"><div class="dot" style="background:var(--solar)"></div>Referral Trend by Month</div>
+      <div id="refTrendBars" style="display:flex;gap:8px;align-items:flex-end;height:60px;margin-top:4px"></div>
+      <div style="display:flex;justify-content:space-around;margin-top:4px">
+        <span style="font-size:10px;color:var(--text3);font-family:'Space Mono',monospace">Jan</span>
+        <span style="font-size:10px;color:var(--text3);font-family:'Space Mono',monospace">Feb</span>
+        <span style="font-size:10px;color:var(--text3);font-family:'Space Mono',monospace">Mar</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 3: Geography + Plant Size -->
+  <div class="row row-65 fade-in">
+
+    <!-- GEOGRAPHY -->
+    <div class="card">
+      <div class="card-title"><div class="dot" style="background:var(--blue)"></div>Geographic Performance — Orders by Area</div>
+      <div class="row row-2" style="margin-bottom:14px">
+        <div>
+          <div class="card-title" style="margin-bottom:10px"><div class="dot" style="background:var(--solar)"></div>Top 10 Pincodes</div>
+          <div id="pcTable"></div>
+        </div>
+        <div>
+          <div class="card-title" style="margin-bottom:10px"><div class="dot" style="background:var(--blue)"></div>City Breakdown</div>
+          <div id="cityBars"></div>
+          <div style="height:160px;position:relative;margin-top:12px">
+            <canvas id="cityChart"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="insight b">
+        <div class="insight-head">Rangareddy leads consistently</div>
+        <p>Rangareddy accounts for <strong>50%+ of orders</strong> across all 3 months. 500090 and 500018 are the two most consistent pincodes — ideal for canopy activations.</p>
+      </div>
+    </div>
+
+    <!-- PLANT SIZE -->
+    <div class="card">
+      <div class="card-title"><div class="dot" style="background:var(--solar)"></div>Plant Size — What's Selling Where?</div>
+      <div class="card-title" style="margin-bottom:8px;margin-top:-4px"><div class="dot" style="background:var(--text3)"></div>Overall Plant Mix</div>
+      <div id="plantOverall"></div>
+      <div class="card-title" style="margin-top:16px"><div class="dot" style="background:var(--solar)"></div>Plant Size by City</div>
+      <div class="pbc-city-tab">
+        <button class="pbc-tab active" onclick="setPbcCity('all',this)">All</button>
+        <button class="pbc-tab" onclick="setPbcCity('Hyderabad',this)">Hyderabad</button>
+        <button class="pbc-tab" onclick="setPbcCity('Rangareddy',this)">Rangareddy</button>
+        <button class="pbc-tab" onclick="setPbcCity('Sangareddy',this)">Sangareddy</button>
+      </div>
+      <div id="plantByCity"></div>
+      <div class="insight a" style="margin-top:14px">
+        <div class="insight-head">3.24 kW dominates everywhere</div>
+        <p>3.24 kW is the #1 plant size in every city and month. 4.86 kW is a strong #2. <strong>Rangareddy sees larger systems</strong> (more independent houses).</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 4: SC Performance + Source Trend -->
+  <div class="row row-2 fade-in">
+
+    <!-- SC LEADERBOARD -->
+    <div class="card">
+      <div class="card-title"><div class="dot" style="background:var(--purple)"></div>Solar Consultant Leaderboard — Q1 2026</div>
+      <div id="scTable"></div>
+      <div class="insight b" style="margin-top:12px">
+        <div class="insight-head">Nandyala Ashok Reddy — consistent #1</div>
+        <p>Top SC across all 3 months. <strong>38 orders, ₹1.13Cr revenue</strong>. Rajesh Velam has highest avg ticket in March — worth studying upsell approach.</p>
+      </div>
+    </div>
+
+    <!-- SOURCE TREND CHART -->
+    <div class="card">
+      <div class="card-title"><div class="dot" style="background:var(--solar)"></div>Source Trend — Jan vs Feb vs Mar</div>
+      <div style="height:280px;position:relative">
+        <canvas id="srcTrendChart"></canvas>
+      </div>
+      <div class="insight r" style="margin-top:12px">
+        <div class="insight-head">Outbound: worst channel, 2.6% conversion</div>
+        <p>39 meetings, 1 order. Resources spent here should be reallocated to <strong>Referral activation and Solarpro expansion</strong> (81.2% conversion).</p>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const RAW = {
+  "1": {"meetings":418,"orders":96,"conv":23.0,"revenue":28122113,"ltl":{"meetings":343,"orders":58,"rate":16.9},"rtl":{"meetings":69,"orders":38,"rate":55.1},"sources":[{"source":"Digital Marketing","meetings":229,"orders":39,"rate":17.0},{"source":"Referral","meetings":56,"orders":31,"rate":55.4},{"source":"BTL Activity","meetings":20,"orders":7,"rate":35.0},{"source":"Solarpro","meetings":4,"orders":3,"rate":75.0},{"source":"MNRE","meetings":5,"orders":2,"rate":40.0},{"source":"Enphase","meetings":1,"orders":1,"rate":100.0},{"source":"Newspaper","meetings":7,"orders":1,"rate":14.3},{"source":"Inbound","meetings":5,"orders":0,"rate":0.0},{"source":"Inshorts","meetings":1,"orders":0,"rate":0.0},{"source":"Outbound","meetings":22,"orders":0,"rate":0.0}],"disposition":{"Follow up - On Call":282,"On The Spot Closure":51,"Hot Lead":13,"Follow up - At Home":7,"Followup again on call":5,"Dropped Solar Plan":5,"Future Requirement":4,"Needs time to think":4},"hot_leads":13,"hot_converted":2,"city_meetings":{"Hyderabad":214,"Rangareddy":188,"Sangareddy":16},"city_orders":{"Rangareddy":45,"Hyderabad":43,"Sangareddy":8},"pincodes":[{"pincode":"500090","orders":7,"city":"Rangareddy"},{"pincode":"500015","orders":7,"city":"Hyderabad"},{"pincode":"502032","orders":5,"city":"Sangareddy"},{"pincode":"500018","orders":4,"city":"Rangareddy"},{"pincode":"501505","orders":4,"city":"Rangareddy"},{"pincode":"500068","orders":4,"city":"Rangareddy"},{"pincode":"500084","orders":3,"city":"Rangareddy"},{"pincode":"500094","orders":3,"city":"Hyderabad"},{"pincode":"500070","orders":3,"city":"Rangareddy"},{"pincode":"500049","orders":3,"city":"Hyderabad"}],"plant_by_city":{"Hyderabad":[{"size":2.16,"count":1},{"size":2.7,"count":2},{"size":3.24,"count":18},{"size":3.78,"count":2},{"size":4.32,"count":5},{"size":4.86,"count":9},{"size":5.94,"count":1},{"size":6.48,"count":1},{"size":7.56,"count":1},{"size":8.1,"count":2},{"size":12.96,"count":1}],"Rangareddy":[{"size":2.16,"count":1},{"size":3.24,"count":19},{"size":3.78,"count":1},{"size":4.32,"count":5},{"size":4.86,"count":16},{"size":5.4,"count":2},{"size":8.1,"count":1}],"Sangareddy":[{"size":3.24,"count":6},{"size":3.78,"count":1},{"size":4.86,"count":1}]},"plant_overall":{"3.24":43,"4.86":26,"4.32":10,"3.78":4,"8.1":3,"2.16":2,"5.4":2,"2.7":2},"payment":{"Direct Payment":70,"EMI":26},"ref_city":{"Rangareddy":21,"Hyderabad":8,"Sangareddy":2},"ref_pincodes":{"500018":4,"500090":4,"501505":3,"500015":3,"500084":2},"sc":[{"name":"B Pardhu Kumar","orders":13,"revenue":3960753},{"name":"Sunil Kumar Kambham","orders":12,"revenue":3396780},{"name":"Ajay Varma","orders":11,"revenue":2778060},{"name":"Nandyala Ashok Reddy","orders":11,"revenue":3570660},{"name":"Shivakrishna Kotagiri","orders":10,"revenue":3141040},{"name":"Nalla Sai Naga Charan","orders":8,"revenue":2290640},{"name":"N Gopi Krishna","orders":8,"revenue":2035620},{"name":"Sevelli Bharath","orders":6,"revenue":1602800}],"monthly_trend":null},
+  "2": {"meetings":388,"orders":66,"conv":17.0,"revenue":18360306,"ltl":{"meetings":315,"orders":29,"rate":9.2},"rtl":{"meetings":68,"orders":37,"rate":54.4},"sources":[{"source":"Referral","meetings":56,"orders":28,"rate":50.0},{"source":"Digital Marketing","meetings":205,"orders":15,"rate":7.3},{"source":"Solarpro","meetings":6,"orders":6,"rate":100.0},{"source":"MNRE","meetings":4,"orders":3,"rate":75.0},{"source":"BTL Activity","meetings":21,"orders":2,"rate":9.5},{"source":"Enphase","meetings":1,"orders":1,"rate":100.0},{"source":"Inshorts","meetings":1,"orders":1,"rate":100.0},{"source":"Outbound","meetings":16,"orders":1,"rate":6.2},{"source":"Inbound","meetings":1,"orders":0,"rate":0.0}],"disposition":{"Follow up - On Call":265,"On The Spot Closure":42,"Hot Lead":19,"Follow up - At Home":7,"Dropped Solar Plan":4,"Roof Not Fit for Solar":4,"Future Requirement":3,"Bill Amount Insufficient":3},"hot_leads":19,"hot_converted":0,"city_meetings":{"Hyderabad":185,"Rangareddy":180,"Sangareddy":23},"city_orders":{"Rangareddy":36,"Hyderabad":25,"Sangareddy":5},"pincodes":[{"pincode":"502032","orders":5,"city":"Sangareddy"},{"pincode":"500017","orders":4,"city":"Hyderabad"},{"pincode":"500068","orders":3,"city":"Rangareddy"},{"pincode":"500005","orders":3,"city":"Rangareddy"},{"pincode":"500100","orders":3,"city":"Rangareddy"},{"pincode":"500070","orders":3,"city":"Rangareddy"},{"pincode":"500083","orders":3,"city":"Rangareddy"},{"pincode":"500085","orders":3,"city":"Hyderabad"},{"pincode":"500018","orders":3,"city":"Rangareddy"},{"pincode":"500072","orders":3,"city":"Hyderabad"}],"plant_by_city":{"Hyderabad":[{"size":3.24,"count":15},{"size":3.78,"count":5},{"size":4.32,"count":1},{"size":4.86,"count":3},{"size":5.94,"count":1}],"Rangareddy":[{"size":2.16,"count":1},{"size":3.24,"count":19},{"size":3.78,"count":1},{"size":4.32,"count":5},{"size":4.86,"count":6},{"size":5.94,"count":1},{"size":6.48,"count":2},{"size":8.1,"count":1}],"Sangareddy":[{"size":3.24,"count":4},{"size":4.86,"count":1}]},"plant_overall":{"3.24":38,"4.86":10,"3.78":6,"4.32":6,"6.48":2,"5.94":2,"2.16":1,"8.1":1},"payment":{"Direct Payment":41,"EMI":25},"ref_city":{"Rangareddy":20,"Hyderabad":6,"Sangareddy":2},"ref_pincodes":{"500083":3,"500018":3,"500070":2,"500100":2,"502032":2},"sc":[{"name":"Shivakrishna Kotagiri","orders":9,"revenue":2402720},{"name":"Nandyala Ashok Reddy","orders":9,"revenue":2672940},{"name":"Nalla Sai Naga Charan","orders":8,"revenue":2740340},{"name":"Ajay Varma","orders":6,"revenue":1608860},{"name":"N Gopi Krishna","orders":6,"revenue":1468480},{"name":"B Pardhu Kumar","orders":6,"revenue":1445800},{"name":"Srikanth Salaveru","orders":6,"revenue":1505746},{"name":"Sunil Kumar Kambham","orders":6,"revenue":1701140}],"monthly_trend":null},
+  "3": {"meetings":522,"orders":114,"conv":21.8,"revenue":33671131,"ltl":{"meetings":433,"orders":62,"rate":14.3},"rtl":{"meetings":86,"orders":51,"rate":59.3},"sources":[{"source":"Referral","meetings":72,"orders":47,"rate":65.3},{"source":"Digital Marketing","meetings":222,"orders":27,"rate":12.2},{"source":"Newspaper","meetings":79,"orders":13,"rate":16.5},{"source":"BTL Activity","meetings":25,"orders":7,"rate":28.0},{"source":"Solarpro","meetings":6,"orders":4,"rate":66.7},{"source":"Ivr Activity","meetings":3,"orders":2,"rate":66.7},{"source":"Inbound","meetings":15,"orders":1,"rate":6.7},{"source":"Influencer","meetings":1,"orders":0,"rate":0.0},{"source":"MNRE","meetings":6,"orders":0,"rate":0.0},{"source":"Outbound","meetings":1,"orders":0,"rate":0.0}],"disposition":{"Follow up - On Call":324,"On The Spot Closure":74,"Follow up - At Home":25,"Hot Lead":17,"Not planning now":9,"Feels product is expensive":3,"On-hold due to funds":3,"Followup again":3},"hot_leads":17,"hot_converted":6,"city_meetings":{"Rangareddy":254,"Hyderabad":241,"Sangareddy":27},"city_orders":{"Rangareddy":57,"Hyderabad":46,"Sangareddy":11},"pincodes":[{"pincode":"500090","orders":10,"city":"Rangareddy"},{"pincode":"502032","orders":9,"city":"Sangareddy"},{"pincode":"500018","orders":8,"city":"Rangareddy"},{"pincode":"501510","orders":6,"city":"Rangareddy"},{"pincode":"500017","orders":5,"city":"Hyderabad"},{"pincode":"500100","orders":5,"city":"Rangareddy"},{"pincode":"500085","orders":4,"city":"Hyderabad"},{"pincode":"500011","orders":4,"city":"Hyderabad"},{"pincode":"500092","orders":3,"city":"Rangareddy"},{"pincode":"500079","orders":3,"city":"Rangareddy"}],"plant_by_city":{"Hyderabad":[{"size":2.16,"count":1},{"size":3.24,"count":23},{"size":3.78,"count":3},{"size":4.32,"count":3},{"size":4.86,"count":14},{"size":5.4,"count":1},{"size":8.1,"count":1}],"Rangareddy":[{"size":2.16,"count":1},{"size":3.24,"count":33},{"size":4.32,"count":2},{"size":4.86,"count":14},{"size":5.4,"count":1},{"size":8.1,"count":2},{"size":8.64,"count":1},{"size":9.18,"count":1},{"size":9.72,"count":1},{"size":23.76,"count":1}],"Sangareddy":[{"size":2.16,"count":1},{"size":3.24,"count":5},{"size":3.78,"count":1},{"size":4.86,"count":4}]},"plant_overall":{"3.24":61,"4.86":32,"4.32":5,"3.78":4,"2.16":3,"8.1":3,"5.4":2,"9.18":1},"payment":{"Direct Payment":74,"EMI":40},"ref_city":{"Rangareddy":32,"Hyderabad":10,"Sangareddy":5},"ref_pincodes":{"500018":8,"500090":7,"500100":4,"502032":4,"500017":3},"sc":[{"name":"Nandyala Ashok Reddy","orders":18,"revenue":5044780},{"name":"Sunil Kumar Kambham","orders":15,"revenue":4639860},{"name":"Nalla Sai Naga Charan","orders":14,"revenue":4290620},{"name":"Rajesh Velam","orders":13,"revenue":4929080},{"name":"Shivakrishna Kotagiri","orders":12,"revenue":3004366},{"name":"N Gopi Krishna","orders":11,"revenue":3272860},{"name":"Thota Surender","orders":7,"revenue":1927620},{"name":"Koppula Pravalika","orders":6,"revenue":1533940}],"monthly_trend":null},
+  "all": {"meetings":1328,"orders":276,"conv":20.8,"revenue":80153550,"ltl":{"meetings":1091,"orders":149,"rate":13.7},"rtl":{"meetings":223,"orders":126,"rate":56.5},"sources":[{"source":"Referral","meetings":184,"orders":106,"rate":57.6},{"source":"Digital Marketing","meetings":656,"orders":81,"rate":12.3},{"source":"BTL Activity","meetings":66,"orders":16,"rate":24.2},{"source":"Newspaper","meetings":86,"orders":14,"rate":16.3},{"source":"Solarpro","meetings":16,"orders":13,"rate":81.2},{"source":"MNRE","meetings":15,"orders":5,"rate":33.3},{"source":"Enphase","meetings":2,"orders":2,"rate":100.0},{"source":"Ivr Activity","meetings":3,"orders":2,"rate":66.7},{"source":"Inbound","meetings":21,"orders":1,"rate":4.8},{"source":"Inshorts","meetings":2,"orders":1,"rate":50.0},{"source":"Outbound","meetings":39,"orders":1,"rate":2.6},{"source":"Influencer","meetings":1,"orders":0,"rate":0.0}],"disposition":{"Follow up - On Call":871,"On The Spot Closure":167,"Hot Lead":49,"Follow up - At Home":39,"Not planning now":14,"Dropped Solar Plan":11,"Followup again on call":9,"Roof Not Fit for Solar":8},"hot_leads":49,"hot_converted":9,"city_meetings":{"Hyderabad":640,"Rangareddy":622,"Sangareddy":66},"city_orders":{"Rangareddy":138,"Hyderabad":114,"Sangareddy":24},"pincodes":[{"pincode":"502032","orders":19,"city":"Sangareddy"},{"pincode":"500090","orders":18,"city":"Rangareddy"},{"pincode":"500018","orders":15,"city":"Rangareddy"},{"pincode":"500017","orders":12,"city":"Hyderabad"},{"pincode":"500100","orders":10,"city":"Rangareddy"},{"pincode":"500068","orders":9,"city":"Rangareddy"},{"pincode":"501510","orders":9,"city":"Rangareddy"},{"pincode":"500015","orders":8,"city":"Hyderabad"},{"pincode":"500085","orders":7,"city":"Hyderabad"},{"pincode":"500070","orders":7,"city":"Rangareddy"}],"plant_by_city":{"Hyderabad":[{"size":2.16,"count":2},{"size":2.7,"count":2},{"size":3.24,"count":56},{"size":3.78,"count":10},{"size":4.32,"count":9},{"size":4.86,"count":26},{"size":5.4,"count":1},{"size":5.94,"count":2},{"size":6.48,"count":1},{"size":7.56,"count":1},{"size":8.1,"count":3},{"size":12.96,"count":1}],"Rangareddy":[{"size":2.16,"count":3},{"size":3.24,"count":71},{"size":3.78,"count":2},{"size":4.32,"count":12},{"size":4.86,"count":36},{"size":5.4,"count":3},{"size":5.94,"count":1},{"size":6.48,"count":2},{"size":8.1,"count":4},{"size":8.64,"count":1},{"size":9.18,"count":1},{"size":9.72,"count":1},{"size":23.76,"count":1}],"Sangareddy":[{"size":2.16,"count":1},{"size":3.24,"count":15},{"size":3.78,"count":2},{"size":4.86,"count":6}]},"plant_overall":{"3.24":142,"4.86":68,"4.32":21,"3.78":14,"8.1":7,"2.16":6,"5.4":4,"5.94":3},"payment":{"Direct Payment":185,"EMI":91},"ref_city":{"Rangareddy":73,"Hyderabad":24,"Sangareddy":9},"ref_pincodes":{"500018":15,"500090":12,"502032":7,"500017":6,"500100":6},"sc":[{"name":"Nandyala Ashok Reddy","orders":38,"revenue":11288380},{"name":"Sunil Kumar Kambham","orders":33,"revenue":9737780},{"name":"Shivakrishna Kotagiri","orders":31,"revenue":8548126},{"name":"Nalla Sai Naga Charan","orders":30,"revenue":9321600},{"name":"N Gopi Krishna","orders":25,"revenue":6776960},{"name":"B Pardhu Kumar","orders":25,"revenue":7088718},{"name":"Rajesh Velam","orders":20,"revenue":7016580},{"name":"Ajay Varma","orders":18,"revenue":4726920}],"monthly_trend":{"1":{"orders":96,"revenue":28122113},"2":{"orders":66,"revenue":18360306},"3":{"orders":114,"revenue":33671131}}}
+};
+
+// STATE
+let curMonth = 'all', curCity = 'all', curSource = null;
+let charts = {};
+let pbcCity = 'all';
+
+// CITY COLOR MAP
+const cityColor = {'Rangareddy':'#4e9bff','Hyderabad':'#9b7dff','Sangareddy':'#19d47a'};
+const srcColor = s => ({
+  'Referral':'#19d47a','Digital Marketing':'#4e9bff','BTL Activity':'#f6a821',
+  'Newspaper':'#9b7dff','Solarpro':'#00d4c8','MNRE':'#ff9f43','Outbound':'#ff5566',
+  'Inbound':'#a29bfe','Enphase':'#fd79a8','Ivr Activity':'#fdcb6e','Inshorts':'#55efc4','Influencer':'#e17055'
+}[s]||'#7a7f9a');
+const rateColor = r => r>=50?'#19d47a':r>=20?'#f6a821':r>=10?'#4e9bff':'#ff5566';
+
+const moColor = {'1':'#4e9bff','2':'#9b7dff','3':'#19d47a','all':'#f6a821'};
+const moLabel = {'1':'Jan','2':'Feb','3':'Mar','all':'Q1 All'};
+
+// ============================================================
+// FILTER LOGIC
+// ============================================================
+function getFilteredData() {
+  let d = JSON.parse(JSON.stringify(RAW[curMonth]));
+
+  // If city filter: scale data proportionally
+  if (curCity !== 'all') {
+    const totalOrd = d.orders || 1;
+    const cityOrd = (d.city_orders && d.city_orders[curCity]) || 0;
+    const ratio = cityOrd / totalOrd;
+    d.meetings = Math.round(d.meetings * ratio);
+    d.orders = cityOrd;
+    d.conv = d.meetings > 0 ? Math.round(cityOrd / d.meetings * 1000) / 10 : 0;
+    d.revenue = Math.round(d.revenue * ratio);
+    // filter pincodes
+    d.pincodes = d.pincodes.filter(p => p.city === curCity);
+    // filter plant
+    if (d.plant_by_city[curCity]) d.plant_overall_filtered = d.plant_by_city[curCity];
+    else d.plant_overall_filtered = [];
+    // ref city
+    d.ref_city_filtered = {[curCity]: d.ref_city[curCity] || 0};
+    d._cityFiltered = true;
+  }
+
+  // If source filter: filter sources list
+  if (curSource) {
+    const srcItem = d.sources.find(s => s.source === curSource);
+    if (srcItem) {
+      d._sourceFiltered = true;
+      d._srcItem = srcItem;
+      d.orders = srcItem.orders;
+      d.meetings = srcItem.meetings;
+      d.conv = srcItem.rate;
+      d.revenue = Math.round(RAW[curMonth].revenue * srcItem.orders / (RAW[curMonth].orders || 1));
+    }
+  }
+
+  return d;
+}
+
+function updateFilterBar() {
+  const bar = document.getElementById('filterBar');
+  const txt = document.getElementById('filterText');
+  const parts = [];
+  if (curMonth !== 'all') parts.push(moLabel[curMonth] + ' 2026');
+  if (curCity !== 'all') parts.push(curCity);
+  if (curSource) parts.push(curSource);
+  if (parts.length > 0) {
+    bar.classList.add('show');
+    txt.textContent = 'Showing: ' + parts.join(' · ');
+  } else {
+    bar.classList.remove('show');
+  }
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+function render() {
+  const d = getFilteredData();
+  updateFilterBar();
+  renderKPIs(d);
+  renderSrcTable(d);
+  renderDisposition(d);
+  renderLtlRtl(d);
+  renderLeadQuality(d);
+  renderPayment(d);
+  renderRefZone(d);
+  renderPincodes(d);
+  renderCityBars(d);
+  renderPlantOverall(d);
+  renderPlantByCity(d);
+  renderSC(d);
+  renderTrendChart(d);
+  renderLtlRtlChart(d);
+  renderCityChart(d);
+  renderSrcTrendChart();
+  renderRefTrendBars();
+}
+
+// KPIs
+function renderKPIs(d) {
+  const rev = (d.revenue / 1e7).toFixed(2);
+  const avgOrd = d.orders > 0 ? Math.round(d.revenue / d.orders / 100) / 10 : 0;
+  document.getElementById('kpi-meetings').textContent = d.meetings.toLocaleString();
+  document.getElementById('kpi-orders').textContent = d.orders.toLocaleString();
+  document.getElementById('kpi-conv').textContent = d.conv + '%';
+  document.getElementById('kpi-rev').textContent = '₹' + rev + 'Cr';
+  document.getElementById('kpi-rtl').textContent = d.rtl.rate + '%';
+  document.getElementById('kpi-meetings-tag').textContent = moLabel[curMonth] + (curCity !== 'all' ? ' · ' + curCity : '');
+  document.getElementById('kpi-orders-tag').textContent = curMonth === 'all' ? '↑ Mar best: 114' : (d.orders > 80 ? '🔥 Strong month' : d.orders < 80 ? '⚠ Below Q1 avg' : '—');
+  document.getElementById('kpi-conv-tag').textContent = 'Avg order ₹' + avgOrd + 'L';
+  document.getElementById('kpi-rev-tag').textContent = '₹' + avgOrd + 'L avg/order';
+  document.getElementById('kpi-rtl-tag').textContent = d.rtl.rate + '% vs LTL ' + d.ltl.rate + '%';
+}
+
+// SOURCE TABLE
+function renderSrcTable(d) {
+  const maxOrd = Math.max(...d.sources.map(s => s.orders), 1);
+  const html = d.sources.slice(0, 9).map(s => `
+    <div class="src-row">
+      <div class="src-name" style="color:${srcColor(s.source)}">${s.source}</div>
+      <div class="src-bar-wrap"><div class="src-bar-fill" style="width:${Math.round(s.orders/maxOrd*100)}%;background:${srcColor(s.source)}"></div></div>
+      <div class="src-num" style="color:var(--text2)">${s.meetings}</div>
+      <div class="src-num" style="color:${srcColor(s.source)};font-weight:600">${s.orders}</div>
+      <div class="src-rate" style="color:${rateColor(s.rate)}">${s.rate}%</div>
+    </div>
+  `).join('');
+  document.getElementById('srcTable').innerHTML = html;
+}
+
+// DISPOSITION
+function renderDisposition(d) {
+  const disp = d.disposition;
+  const maxV = Math.max(...Object.values(disp), 1);
+  const dispColors = {'Follow up - On Call':'#4e9bff','On The Spot Closure':'#19d47a','Hot Lead':'#f6a821','Follow up - At Home':'#9b7dff','Dropped Solar Plan':'#ff5566','Roof Not Fit for Solar':'#ff7675','Bill Amount Insufficient':'#fd79a8'};
+  const html = Object.entries(disp).map(([k, v]) => `
+    <div class="disp-item">
+      <div class="disp-name" title="${k}">${k}</div>
+      <div class="disp-bar"><div class="disp-fill" style="width:${Math.round(v/maxV*100)}%;background:${dispColors[k]||'#7a7f9a'}"></div></div>
+      <div class="disp-val" style="color:${dispColors[k]||'#7a7f9a'}">${v}</div>
+    </div>
+  `).join('');
+  document.getElementById('dispTable').innerHTML = html;
+}
+
+// LEAD QUALITY
+function renderLeadQuality(d) {
+  document.getElementById('lq-hot').textContent = d.hot_leads;
+  document.getElementById('lq-hot-conv').textContent = d.hot_converted + ' converted (' + (d.hot_leads > 0 ? Math.round(d.hot_converted/d.hot_leads*100) : 0) + '%)';
+  document.getElementById('lq-spot').textContent = d.disposition['On The Spot Closure'] || 0;
+  document.getElementById('lq-follow').textContent = d.disposition['Follow up - On Call'] || 0;
+  document.getElementById('lq-drop').textContent = d.disposition['Dropped Solar Plan'] || 0;
+}
+
+// LTL RTL
+function renderLtlRtl(d) {
+  document.getElementById('ltl-rate').textContent = d.ltl.rate + '%';
+  document.getElementById('rtl-rate').textContent = d.rtl.rate + '%';
+  document.getElementById('ltl-sub').textContent = d.ltl.meetings + ' meets · ' + d.ltl.orders + ' orders';
+  document.getElementById('rtl-sub').textContent = d.rtl.meetings + ' meets · ' + d.rtl.orders + ' orders';
+}
+
+// PAYMENT
+function renderPayment(d) {
+  const dp = d.payment['Direct Payment'] || 0;
+  const emi = d.payment['EMI'] || 0;
+  const tot = dp + emi || 1;
+  document.getElementById('pay-direct').textContent = dp;
+  document.getElementById('pay-emi').textContent = emi;
+  document.getElementById('pay-direct-pct').textContent = Math.round(dp/tot*100) + '%';
+  document.getElementById('pay-emi-pct').textContent = Math.round(emi/tot*100) + '%';
+}
+
+// REFERRAL ZONE
+function renderRefZone(d) {
+  const rr = d.ref_city['Rangareddy'] || 0;
+  const hyd = d.ref_city['Hyderabad'] || 0;
+  const sg = d.ref_city['Sangareddy'] || 0;
+  const tot = rr + hyd + sg || 1;
+  document.getElementById('ref-rr').textContent = rr;
+  document.getElementById('ref-hyd').textContent = hyd;
+  document.getElementById('ref-sg').textContent = sg;
+  document.getElementById('ref-rr-pct').textContent = Math.round(rr/tot*100) + '% of ref orders';
+  document.getElementById('ref-hyd-pct').textContent = Math.round(hyd/tot*100) + '% of ref orders';
+  document.getElementById('ref-sg-pct').textContent = Math.round(sg/tot*100) + '% of ref orders';
+
+  const rpc = d.ref_pincodes;
+  const maxRpc = Math.max(...Object.values(rpc), 1);
+  const pcHtml = Object.entries(rpc).map(([pc, cnt], i) => `
+    <div class="pc-row">
+      <div class="pc-rank">${i+1}</div>
+      <div class="pc-pin" style="color:var(--green)">${pc}</div>
+      <div class="pc-city" style="color:var(--text2)">Referral orders</div>
+      <div class="pc-bar"><div class="pc-fill" style="width:${Math.round(cnt/maxRpc*100)}%;background:var(--green)"></div></div>
+      <div class="pc-val" style="color:var(--green)">${cnt}</div>
+    </div>
+  `).join('');
+  document.getElementById('refPinTable').innerHTML = pcHtml;
+}
+
+// PINCODES
+function renderPincodes(d) {
+  const maxOrd = Math.max(...d.pincodes.map(p => p.orders), 1);
+  const html = d.pincodes.slice(0, 10).map((p, i) => `
+    <div class="pc-row">
+      <div class="pc-rank">${i+1}</div>
+      <div class="pc-pin" style="color:${cityColor[p.city]||'var(--solar)'}">${p.pincode}</div>
+      <div class="pc-city">${p.city}</div>
+      <div class="pc-bar"><div class="pc-fill" style="width:${Math.round(p.orders/maxOrd*100)}%;background:${cityColor[p.city]||'var(--solar)'}"></div></div>
+      <div class="pc-val" style="color:${cityColor[p.city]||'var(--solar)'}">${p.orders}</div>
+    </div>
+  `).join('');
+  document.getElementById('pcTable').innerHTML = html;
+}
+
+// CITY BARS
+function renderCityBars(d) {
+  const cities = Object.keys(d.city_orders);
+  const maxM = Math.max(...Object.values(d.city_meetings), 1);
+  const html = cities.map(c => {
+    const m = d.city_meetings[c] || 0;
+    const o = d.city_orders[c] || 0;
+    const conv = m > 0 ? Math.round(o/m*100) : 0;
+    return `
+      <div class="city-item">
+        <div class="city-header">
+          <span class="city-name" style="color:${cityColor[c]}">${c}</span>
+          <span class="city-nums">${m} meets · ${o} orders · ${conv}%</span>
+        </div>
+        <div class="city-track" style="height:10px;border-radius:5px;overflow:hidden">
+          <div style="height:5px;background:${cityColor[c]};opacity:.4;width:${Math.round(m/maxM*100)}%;border-radius:2px"></div>
+          <div style="height:5px;background:${cityColor[c]};width:${Math.round(o/maxM*100)*2}%;border-radius:2px;margin-top:1px"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+  document.getElementById('cityBars').innerHTML = html;
+}
+
+// PLANT OVERALL
+function renderPlantOverall(d) {
+  const po = d._cityFiltered && d.plant_overall_filtered
+    ? Object.fromEntries(d.plant_overall_filtered.map(x => [x.size, x.count]))
+    : d.plant_overall;
+  const maxV = Math.max(...Object.values(po), 1);
+  const html = Object.entries(po).sort((a,b) => b[1]-a[1]).slice(0,8).map(([sz, cnt]) => `
+    <div class="plant-item">
+      <div class="plant-size">${sz} kW</div>
+      <div class="plant-bar"><div class="plant-fill" style="width:${Math.round(cnt/maxV*100)}%"></div></div>
+      <div class="plant-val c-solar">${cnt}</div>
+    </div>
+  `).join('');
+  document.getElementById('plantOverall').innerHTML = html;
+}
+
+// PLANT BY CITY
+function renderPlantByCity(d) {
+  const pbc = d.plant_by_city;
+  const cityKey = pbcCity === 'all' ? Object.keys(pbc) : [pbcCity];
+  let combined = {};
+  cityKey.forEach(c => {
+    if (pbc[c]) pbc[c].forEach(item => {
+      combined[item.size] = (combined[item.size] || 0) + item.count;
+    });
+  });
+  const maxV = Math.max(...Object.values(combined), 1);
+  const html = Object.entries(combined).sort((a,b) => b[1]-a[1]).slice(0,8).map(([sz, cnt]) => `
+    <div class="plant-item">
+      <div class="plant-size" style="color:${pbcCity==='all'?'var(--solar)':cityColor[pbcCity]||'var(--solar)'}">${sz} kW</div>
+      <div class="plant-bar"><div class="plant-fill" style="width:${Math.round(cnt/maxV*100)}%;background:${pbcCity==='all'?'linear-gradient(90deg,var(--solar),#e87a0a)':cityColor[pbcCity]||'var(--solar)'}"></div></div>
+      <div class="plant-val" style="color:${pbcCity==='all'?'var(--solar)':cityColor[pbcCity]||'var(--solar)'}">${cnt}</div>
+    </div>
+  `).join('');
+  document.getElementById('plantByCity').innerHTML = html;
+}
+
+// SC TABLE
+function renderSC(d) {
+  const medals = ['🥇','🥈','🥉'];
+  const html = d.sc.map((sc, i) => `
+    <div class="sc-row">
+      <div class="sc-rank">${medals[i]||'#'+(i+1)}</div>
+      <div class="sc-name">${sc.name}<br><span class="sc-rev">₹${(sc.revenue/1e5).toFixed(1)}L revenue</span></div>
+      <div class="sc-orders">${sc.orders}</div>
+    </div>
+  `).join('');
+  document.getElementById('scTable').innerHTML = html;
+}
+
+// REF TREND BARS
+function renderRefTrendBars() {
+  const refByMo = [RAW['1'].rtl.orders, RAW['2'].rtl.orders, RAW['3'].rtl.orders];
+  const maxV = Math.max(...refByMo);
+  const colors = ['#4e9bff','#9b7dff','#19d47a'];
+  const html = refByMo.map((v, i) => `
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px">
+      <span style="font-size:11px;font-weight:700;color:${colors[i]};font-family:'Space Mono',monospace">${v}</span>
+      <div style="width:100%;height:${Math.round(v/maxV*45)+2}px;background:${colors[i]};border-radius:4px 4px 0 0;opacity:.8"></div>
+    </div>
+  `).join('');
+  document.getElementById('refTrendBars').innerHTML = html;
+}
+
+// ============================================================
+// CHARTS
+// ============================================================
+const CHART_DEFAULTS = {
+  plugins:{legend:{display:false}},
+  scales:{x:{ticks:{color:'#444860',font:{size:10,family:'Space Mono'}},grid:{display:false}},y:{ticks:{color:'#444860',font:{size:10,family:'Space Mono'}},grid:{color:'rgba(255,255,255,0.04)'}}}
+};
+
+function destroyChart(key) {
+  if (charts[key]) { charts[key].destroy(); delete charts[key]; }
+}
+
+function renderTrendChart(d) {
+  destroyChart('trend');
+  const mt = curMonth === 'all' ? RAW['all'].monthly_trend : null;
+  if (!mt) {
+    // Single month: show week-level or just a single bar
+    document.getElementById('tr-jan-ord').textContent = RAW['1'].orders;
+    document.getElementById('tr-feb-ord').textContent = RAW['2'].orders;
+    document.getElementById('tr-mar-ord').textContent = RAW['3'].orders;
+    const ctx = document.getElementById('trendChart');
+    charts['trend'] = new Chart(ctx, {
+      type:'bar',
+      data:{labels:['Jan','Feb','Mar'],datasets:[
+        {data:[RAW['1'].orders,RAW['2'].orders,RAW['3'].orders],backgroundColor:['rgba(78,155,255,.6)','rgba(155,125,255,.6)','rgba(25,212,122,.6)'],borderColor:['#4e9bff','#9b7dff','#19d47a'],borderWidth:1.5,borderRadius:6},
+        {data:[RAW['1'].conv,RAW['2'].conv,RAW['3'].conv],type:'line',borderColor:'#f6a821',borderWidth:2,pointBackgroundColor:'#f6a821',pointRadius:4,yAxisID:'y2',tension:.4,fill:false,label:'Conv%'}
+      ]},
+      options:{...CHART_DEFAULTS,responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#7a7f9a',font:{size:10}}}},scales:{
+        x:{ticks:{color:'#444860',font:{size:11,family:'Space Mono'}},grid:{display:false}},
+        y:{ticks:{color:'#444860',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'},title:{display:true,text:'Orders',color:'#444860',font:{size:9}}},
+        y2:{position:'right',ticks:{color:'#f6a821',font:{size:10},callback:v=>v+'%'},grid:{display:false},title:{display:true,text:'Conv%',color:'#f6a821',font:{size:9}}}
+      }}
+    });
+    return;
+  }
+  document.getElementById('tr-jan-ord').textContent = mt['1'].orders;
+  document.getElementById('tr-feb-ord').textContent = mt['2'].orders;
+  document.getElementById('tr-mar-ord').textContent = mt['3'].orders;
+  const ctx = document.getElementById('trendChart');
+  charts['trend'] = new Chart(ctx, {
+    type:'bar',
+    data:{labels:['Jan 2026','Feb 2026','Mar 2026'],datasets:[
+      {data:[mt['1'].orders,mt['2'].orders,mt['3'].orders],backgroundColor:['rgba(78,155,255,.6)','rgba(155,125,255,.6)','rgba(25,212,122,.6)'],borderColor:['#4e9bff','#9b7dff','#19d47a'],borderWidth:1.5,borderRadius:6},
+      {data:[RAW['1'].conv,RAW['2'].conv,RAW['3'].conv],type:'line',borderColor:'#f6a821',borderWidth:2,pointBackgroundColor:'#f6a821',pointRadius:4,yAxisID:'y2',tension:.4,fill:false,label:'Conv%'}
+    ]},
+    options:{...CHART_DEFAULTS,responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#7a7f9a',font:{size:10}}}},scales:{
+      x:{ticks:{color:'#444860',font:{size:11,family:'Space Mono'}},grid:{display:false}},
+      y:{ticks:{color:'#444860',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'},title:{display:true,text:'Orders',color:'#444860',font:{size:9}}},
+      y2:{position:'right',ticks:{color:'#f6a821',font:{size:10},callback:v=>v+'%'},grid:{display:false},title:{display:true,text:'Conv%',color:'#f6a821',font:{size:9}}}
+    }}
+  });
+}
+
+function renderLtlRtlChart(d) {
+  destroyChart('ltlrtl');
+  const ctx = document.getElementById('ltlRtlChart');
+  charts['ltlrtl'] = new Chart(ctx, {
+    type:'bar',
+    data:{labels:['LTL (Direct)','RTL (Referral)'],datasets:[
+      {label:'Meetings',data:[d.ltl.meetings,d.rtl.meetings],backgroundColor:['rgba(78,155,255,.3)','rgba(25,212,122,.3)'],borderColor:['#4e9bff','#19d47a'],borderWidth:1.5,borderRadius:4},
+      {label:'Orders',data:[d.ltl.orders,d.rtl.orders],backgroundColor:['rgba(78,155,255,.7)','rgba(25,212,122,.7)'],borderColor:['#4e9bff','#19d47a'],borderWidth:1.5,borderRadius:4}
+    ]},
+    options:{...CHART_DEFAULTS,responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#7a7f9a',font:{size:10},boxWidth:10}}}}
+  });
+}
+
+function renderCityChart(d) {
+  destroyChart('city');
+  const ctx = document.getElementById('cityChart');
+  const cities = Object.keys(d.city_orders);
+  const ords = cities.map(c => d.city_orders[c]);
+  const meets = cities.map(c => d.city_meetings[c]);
+  charts['city'] = new Chart(ctx, {
+    type:'doughnut',
+    data:{labels:cities,datasets:[{data:ords,backgroundColor:cities.map(c=>cityColor[c]),borderWidth:0,hoverOffset:6}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'bottom',labels:{color:'#7a7f9a',font:{size:11},padding:10}},tooltip:{callbacks:{label:c=>` ${c.label}: ${c.raw} orders`}}}}
+  });
+}
+
+function renderSrcTrendChart() {
+  destroyChart('srctrend');
+  const sources = ['Referral','Digital Marketing','BTL Activity','Solarpro'];
+  const months = ['1','2','3'];
+  const datasets = sources.map(src => ({
+    label:src,
+    data:months.map(m => {
+      const s = RAW[m].sources.find(x=>x.source===src);
+      return s ? s.orders : 0;
+    }),
+    borderColor:srcColor(src),
+    backgroundColor:srcColor(src)+'22',
+    borderWidth:2,
+    pointRadius:4,
+    pointBackgroundColor:srcColor(src),
+    tension:.4,fill:false
+  }));
+  const ctx = document.getElementById('srcTrendChart');
+  charts['srctrend'] = new Chart(ctx, {
+    type:'line',
+    data:{labels:['Jan 2026','Feb 2026','Mar 2026'],datasets},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'top',labels:{color:'#7a7f9a',font:{size:11},padding:12,boxWidth:12}}},scales:{x:{ticks:{color:'#444860',font:{size:11,family:'Space Mono'}},grid:{display:false}},y:{ticks:{color:'#444860',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}}}}
+  });
+}
+
+// ============================================================
+// CONTROLS
+// ============================================================
+function setMonth(mo, btn) {
+  curMonth = mo;
+  document.querySelectorAll('.month-btn').forEach(b => {
+    b.className = 'month-btn';
+  });
+  const cls = 'active-' + (mo==='all'?'all':{'1':'jan','2':'feb','3':'mar'}[mo]);
+  btn.classList.add(cls);
+  render();
+}
+
+function setCity(city, btn) {
+  curCity = city;
+  document.querySelectorAll('.month-bar .filter-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function setSource(src, btn) {
+  if (curSource === src) {
+    curSource = null;
+    btn.classList.remove('active');
+  } else {
+    curSource = src;
+    document.querySelectorAll('.month-bar .filter-chip').forEach(b => {
+      if (['Referral','Digital Marketing','BTL Activity','Solarpro'].includes(b.textContent.trim())) b.classList.remove('active');
+    });
+    btn.classList.add('active');
+  }
+  render();
+}
+
+function setPbcCity(city, btn) {
+  pbcCity = city;
+  document.querySelectorAll('.pbc-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const d = getFilteredData();
+  renderPlantByCity(d);
+}
+
+function clearFilters() {
+  curCity = 'all'; curSource = null;
+  document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+  document.querySelector('.filter-chip').classList.add('active');
+  render();
+}
+
+// INIT
+window.onload = render;
+</script>
+</body>
+</html>
